@@ -9,11 +9,10 @@
         mc:Ignorable="d"
         x:Class="ClocView.Views.MainWindow"
         d:DataContext="{d:DesignInstance Type={x:Type views:MainWindowViewModel}}"
-        Width="960"
-        Height="800"
+        Width="960" Height="800"
+        ResizeMode="CanResizeWithGrip"
         Title="ClocView"
-        Icon="../App.ico"
-        ResizeMode="CanResizeWithGrip">
+        Icon="../App.ico">
 
     <Window.DataContext>
         <views:MainWindowViewModel />
@@ -71,28 +70,25 @@
             </Grid.ColumnDefinitions>
             <TextBox Grid.Column="0"
                      Padding="4,2"
+                     VerticalContentAlignment="Center"
                      Text="{Binding TargetDirectory, UpdateSourceTrigger=PropertyChanged}"
-                     BorderThickness="0,0,0,1"
-                     VerticalContentAlignment="Center">
+                     BorderThickness="0,0,0,1">
                 <TextBox.InputBindings>
                     <KeyBinding Key="Return"
                                 Command="{Binding ExecuteCommand}" />
                 </TextBox.InputBindings>
             </TextBox>
             <Button Grid.Column="1"
-                    Margin="1,0,0,0"
-                    Padding="10,3"
+                    Margin="1,0,0,0" Padding="10,3"
                     Command="{Binding SelectDirectoryCommand}"
                     Content="..." />
             <Button Grid.Column="2"
-                    Margin="1,0,0,0"
-                    Padding="10,3"
+                    Margin="1,0,0,0" Padding="10,3"
                     Command="{Binding ExecuteCommand}"
                     Visibility="{Binding BusyState.IsBusy, Converter={StaticResource BoolToInverseVisibilityConverter}}"
                     Content="Refresh" />
             <Button Grid.Column="2"
-                    Margin="1,0,0,0"
-                    Padding="10,3"
+                    Margin="1,0,0,0" Padding="10,3"
                     Command="{Binding CancelCommand}"
                     Visibility="{Binding BusyState.IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"
                     Content="Cancel" />
@@ -103,9 +99,10 @@
                   Grid.Row="2"
                   Margin="0"
                   ItemsSource="{Binding Records}"
+                  SelectionMode="Extended"
+                  Background="White"
                   AlternationCount="2"
                   AutoGenerateColumns="False"
-                  Background="White"
                   CanUserAddRows="False"
                   CanUserResizeColumns="True"
                   CanUserSortColumns="True"
@@ -113,8 +110,7 @@
                   GridLinesVisibility="Horizontal"
                   HeadersVisibility="Column"
                   HorizontalGridLinesBrush="{StaticResource GridLineBrush}"
-                  IsReadOnly="True"
-                  SelectionMode="Extended">
+                  IsReadOnly="True">
             <i:Interaction.Behaviors>
                 <behaviors:DataGridDeleteKeyBehavior DeleteCommand="{Binding DeleteCommand}" />
             </i:Interaction.Behaviors>
@@ -127,16 +123,16 @@
                                     Header="Path" />
                 <DataGridTextColumn Width="70"
                                     Binding="{Binding Blank}"
-                                    CellStyle="{StaticResource NumericCellStyle}"
-                                    Header="Blank" />
+                                    Header="Blank"
+                                    CellStyle="{StaticResource NumericCellStyle}" />
                 <DataGridTextColumn Width="80"
                                     Binding="{Binding Comment}"
-                                    CellStyle="{StaticResource NumericCellStyle}"
-                                    Header="Comment" />
+                                    Header="Comment"
+                                    CellStyle="{StaticResource NumericCellStyle}" />
                 <DataGridTextColumn Width="80"
                                     Binding="{Binding Code}"
-                                    CellStyle="{StaticResource NumericCellStyle}"
-                                    Header="Code" />
+                                    Header="Code"
+                                    CellStyle="{StaticResource NumericCellStyle}" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -177,8 +173,8 @@
                      Height="3"
                      Margin="0"
                      VerticalAlignment="Top"
-                     Visibility="{Binding BusyState.IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"
-                     IsIndeterminate="True" />
+                     IsIndeterminate="True"
+                     Visibility="{Binding BusyState.IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
     </Grid>
 
 </Window>

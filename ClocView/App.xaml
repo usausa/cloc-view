@@ -5,11 +5,9 @@
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
         <s:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"
-                                     TrueValue="Visible"
-                                     FalseValue="Hidden" />
+                                     TrueValue="Visible" FalseValue="Hidden" />
         <s:BoolToVisibilityConverter x:Key="BoolToInverseVisibilityConverter"
-                                     TrueValue="Hidden"
-                                     FalseValue="Visible" />
+                                     TrueValue="Hidden" FalseValue="Visible" />
 
         <!-- Color palette -->
         <Color x:Key="RowAltColor">#F2F6FB</Color>
@@ -18,12 +16,18 @@
         <Color x:Key="HeaderBackColor">#2C5F8A</Color>
         <Color x:Key="HeaderForeColor">#FFFFFF</Color>
         <Color x:Key="GridLineColor">#D0D8E4</Color>
-        <SolidColorBrush x:Key="RowAltBrush" Color="{StaticResource RowAltColor}" />
-        <SolidColorBrush x:Key="RowSelectedBrush" Color="{StaticResource RowSelectedColor}" />
-        <SolidColorBrush x:Key="RowHoverBrush" Color="{StaticResource RowHoverColor}" />
-        <SolidColorBrush x:Key="HeaderBackBrush" Color="{StaticResource HeaderBackColor}" />
-        <SolidColorBrush x:Key="HeaderForeBrush" Color="{StaticResource HeaderForeColor}" />
-        <SolidColorBrush x:Key="GridLineBrush" Color="{StaticResource GridLineColor}" />
+        <SolidColorBrush x:Key="RowAltBrush"
+                         Color="{StaticResource RowAltColor}" />
+        <SolidColorBrush x:Key="RowSelectedBrush"
+                         Color="{StaticResource RowSelectedColor}" />
+        <SolidColorBrush x:Key="RowHoverBrush"
+                         Color="{StaticResource RowHoverColor}" />
+        <SolidColorBrush x:Key="HeaderBackBrush"
+                         Color="{StaticResource HeaderBackColor}" />
+        <SolidColorBrush x:Key="HeaderForeBrush"
+                         Color="{StaticResource HeaderForeColor}" />
+        <SolidColorBrush x:Key="GridLineBrush"
+                         Color="{StaticResource GridLineColor}" />
 
         <!-- DataGridColumnHeader style -->
         <Style TargetType="DataGridColumnHeader">
@@ -67,7 +71,9 @@
         </Style>
 
         <!-- Right-aligned cell (for numeric columns) -->
-        <Style x:Key="NumericCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+        <Style x:Key="NumericCellStyle"
+               TargetType="DataGridCell"
+               BasedOn="{StaticResource {x:Type DataGridCell}}">
             <Setter Property="TextBlock.TextAlignment" Value="Right" />
         </Style>
     </Application.Resources>

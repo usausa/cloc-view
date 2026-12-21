@@ -9,8 +9,7 @@
         x:Class="ClocView.Views.MainWindow"
         x:DataType="views:MainWindowViewModel"
         s:DataContextResolver.Type="views:MainWindowViewModel"
-        Width="1200"
-        Height="768"
+        Width="1200" Height="768"
         d:DesignWidth="1200" d:DesignHeight="768"
         CanResize="True"
         Title="ClocView"
@@ -60,20 +59,18 @@
             <TextBox x:Name="DirectoryTextBox"
                      Grid.Column="0"
                      Padding="4,2"
-                     Text="{Binding TargetDirectory}"
-                     VerticalContentAlignment="Center">
+                     VerticalContentAlignment="Center"
+                     Text="{Binding TargetDirectory}">
                 <Interaction.Behaviors>
                     <behaviors:TextBoxEnterKeyBehavior Command="{Binding ExecuteCommand}" />
                 </Interaction.Behaviors>
             </TextBox>
             <Button Grid.Column="1"
-                    Margin="2,0,0,0"
-                    Padding="10,3"
+                    Margin="2,0,0,0" Padding="10,3"
                     Command="{Binding SelectDirectoryCommand}"
                     Content="..." />
             <Button Grid.Column="2"
-                    Margin="2,0,0,0"
-                    Padding="10,3"
+                    Margin="2,0,0,0" Padding="10,3"
                     Command="{Binding ExecuteCommand}"
                     Content="Refresh" />
         </Grid>
@@ -82,11 +79,11 @@
         <DataGrid x:Name="MainGrid"
                   Grid.Row="2"
                   ItemsSource="{Binding Records}"
+                  SelectionMode="Extended"
                   AutoGenerateColumns="False"
                   CanUserResizeColumns="True"
                   CanUserSortColumns="True"
-                  IsReadOnly="True"
-                  SelectionMode="Extended">
+                  IsReadOnly="True">
             <Interaction.Behaviors>
                 <behaviors:DataGridDeleteKeyBehavior Command="{Binding DeleteCommand}" />
             </Interaction.Behaviors>
@@ -113,13 +110,13 @@
         <ProgressBar Grid.Row="2"
                      Height="3"
                      VerticalAlignment="Top"
-                     IsVisible="{Binding BusyState.IsBusy}"
-                     IsIndeterminate="True" />
+                     IsIndeterminate="True"
+                     IsVisible="{Binding BusyState.IsBusy}" />
 
         <!-- Status bar -->
         <Border Grid.Row="3"
-                BorderThickness="0,1,0,0"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                BorderThickness="0,1,0,0">
             <Grid Margin="4,2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

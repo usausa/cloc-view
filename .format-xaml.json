@@ -30,6 +30,7 @@
     // XAML
     "xmlns",
     "xmlns:x",
+    "xmlns:sys",
     "xmlns:d",
     "xmlns:mc",
 
@@ -212,6 +213,10 @@
 
     // Input
     "TextInputOptions.ContentType",
+
+    // Gauge
+    "Speed",
+    "GaugeWidth",
 
     // Toggle switch
     "OnContent, OffContent",

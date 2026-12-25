@@ -214,15 +214,27 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
             return;
         }
 
-        var options = new CsvWriterOptions
-        {
-            Quoting = CsvQuoting.WhenNeededOrWhitespace
-        };
-        using var writer = new StreamWriter(dialog.FileName, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        using var csv = CsvWriter.Create(writer, options);
-        csv.WriteRecords(Records);
+        ExportCsv(dialog.FileName);
+    }
 
-        StatusMessage = $"Saved: {dialog.FileName}";
+    internal void ExportCsv(string path)
+    {
+        try
+        {
+            var options = new CsvWriterOptions
+            {
+                Quoting = CsvQuoting.WhenNeededOrWhitespace
+            };
+            using var writer = new StreamWriter(path, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            using var csv = CsvWriter.Create(writer, options);
+            csv.WriteRecords(Records);
+
+            StatusMessage = $"Saved: {path}";
+        }
+        catch (Exception ex) when ((ex is IOException) || (ex is UnauthorizedAccessException))
+        {
+            StatusMessage = $"Error: {ex.Message}";
+        }
     }
 
     private void SelectDirectory()

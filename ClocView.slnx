@@ -13,4 +13,7 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="ClocView/ClocView.csproj" DefaultStartup="true" />
+  <Folder Name="/Test/">
+    <Project Path="tests/ClocView.Tests/ClocView.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -18,6 +18,11 @@ public sealed class ClocService
 
     public async Task<ClocResult> ExecuteAsync(string targetDirectory, CancellationToken cancel = default)
     {
+        if (!Directory.Exists(targetDirectory))
+        {
+            throw new DirectoryNotFoundException($"Target directory does not exist or is unavailable: {targetDirectory}");
+        }
+
         var executable = String.IsNullOrWhiteSpace(settings.ExecutablePath) ? "cloc" : settings.ExecutablePath;
 
         var startInfo = new ProcessStartInfo
@@ -45,18 +50,42 @@ public sealed class ClocService
             throw new InvalidOperationException($"cloc is not found. Set Cloc:ExecutablePath. executable=[{executable}]", e);
         }
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(cancel);
-        var stderrTask = process.StandardError.ReadToEndAsync(cancel);
-        var streams = await Task.WhenAll(stdoutTask, stderrTask).ConfigureAwait(false);
-        await process.WaitForExitAsync(cancel).ConfigureAwait(false);
+        var (output, error) = await ReadProcessOutputAsync(process, cancel).ConfigureAwait(false);
 
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"cloc failed. exitCode=[{process.ExitCode}], error=[{streams[1].Trim()}]");
+            throw new InvalidOperationException($"cloc failed. exitCode=[{process.ExitCode}], error=[{error.Trim()}]");
         }
 
-        var (records, skipped) = ParseCsv(streams[0]);
-        return new ClocResult(ApplyExcludeSegmentPrefix(records), skipped);
+        var (records, skipped) = ParseCsv(output);
+        return new ClocResult(ApplyExcludeSegmentPrefix(records, targetDirectory), skipped);
+    }
+
+    internal static async Task<(string Output, string Error)> ReadProcessOutputAsync(Process process, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
+            var streams = await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return (streams[0], streams[1]);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception ex) when ((ex is InvalidOperationException or Win32Exception) && process.HasExited)
+                {
+                }
+            }
+            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private void BuildArguments(Collection<string> args, string targetDirectory)
@@ -93,7 +122,7 @@ public sealed class ClocService
         args.Add(targetDirectory);
     }
 
-    private List<ClocRecord> ApplyExcludeSegmentPrefix(List<ClocRecord> records)
+    internal List<ClocRecord> ApplyExcludeSegmentPrefix(List<ClocRecord> records, string targetDirectory)
     {
         var prefix = settings.Option.ExcludePrefix;
         if (String.IsNullOrWhiteSpace(prefix))
@@ -107,7 +136,17 @@ public sealed class ClocService
             return records;
         }
 
-        return records.Where(r => !PathHasSegmentWithPrefix(r.Filename ?? string.Empty, prefixes)).ToList();
+        var baseDirectory = Path.GetFullPath(targetDirectory);
+        return records.Where(record =>
+        {
+            var filename = record.Filename;
+            if (String.IsNullOrEmpty(filename))
+            {
+                return true;
+            }
+            var relativePath = Path.GetRelativePath(baseDirectory, Path.GetFullPath(filename, baseDirectory));
+            return !PathHasSegmentWithPrefix(relativePath, prefixes);
+        }).ToList();
     }
 
     private static bool PathHasSegmentWithPrefix(string path, string[] prefixes)

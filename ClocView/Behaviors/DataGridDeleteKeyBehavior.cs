@@ -1,6 +1,5 @@
 namespace ClocView.Behaviors;
 
-using System.Collections;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
@@ -53,7 +52,7 @@ public sealed class DataGridDeleteKeyBehavior : Behavior<DataGrid>
             return;
         }
 
-        var items = (grid.ItemsSource as IList) ?? Array.Empty<object>();
+        var items = grid.Items;
         var lastSelected = grid.SelectedItems[^1];
         var nextIndex = items.IndexOf(lastSelected);
 

@@ -88,7 +88,7 @@ public sealed class ClocService
         }
     }
 
-    private void BuildArguments(Collection<string> args, string targetDirectory)
+    internal void BuildArguments(Collection<string> args, string targetDirectory)
     {
         args.Add("--csv");
 
@@ -155,7 +155,7 @@ public sealed class ClocService
         return segments.Any(seg => prefixes.Any(p => seg.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
     }
 
-    private static (List<ClocRecord> Records, int Skipped) ParseCsv(string csv)
+    internal static (List<ClocRecord> Records, int Skipped) ParseCsv(string csv)
     {
         var lines = csv.Split('\n');
         var headerIndex = Array.FindIndex(

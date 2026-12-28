@@ -1,10 +1,7 @@
 {
   "profiles": {
     "ClocView": {
-      "commandName": "Project",
-      "environmentVariables": {
-        "DOTNET_ENVIRONMENT": "Development"
-      }
+      "commandName": "Project"
     }
   }
 }

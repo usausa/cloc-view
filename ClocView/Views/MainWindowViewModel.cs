@@ -13,6 +13,8 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 {
     private readonly ClocService clocService;
 
+    private readonly bool canAutoExecute;
+
     private CancellationTokenSource? cts;
 
     [ObservableProperty]
@@ -49,8 +51,15 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
     public ICommand DropCommand { get; }
 
     public MainWindowViewModel()
+        : this(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
     {
-        var settings = LoadSettings();
+    }
+
+    internal MainWindowViewModel(string settingsPath)
+    {
+        var (settings, settingsError) = LoadSettings(settingsPath);
+        StatusMessage = settingsError ?? string.Empty;
+        canAutoExecute = settingsError is null;
         clocService = new ClocService(settings);
 
         var args = Environment.GetCommandLineArgs();
@@ -95,7 +104,7 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 
     private async Task OnLoadedAsync()
     {
-        if (!String.IsNullOrWhiteSpace(TargetDirectory))
+        if (canAutoExecute && !String.IsNullOrWhiteSpace(TargetDirectory))
         {
             await ExecuteAsync().ConfigureAwait(true);
         }
@@ -144,7 +153,8 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 
     private async Task ExecuteAsync()
     {
-        if (String.IsNullOrWhiteSpace(TargetDirectory))
+        var targetDirectory = TargetDirectory;
+        if (String.IsNullOrWhiteSpace(targetDirectory))
         {
             return;
         }
@@ -164,30 +174,9 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 #pragma warning disable CA1031
         try
         {
-            var result = await clocService.ExecuteAsync(TargetDirectory, ct).ConfigureAwait(true);
+            var result = await clocService.ExecuteAsync(targetDirectory, ct).ConfigureAwait(true);
 
-            var baseDir = TargetDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                          + Path.DirectorySeparatorChar;
-
-            foreach (var record in result.Records)
-            {
-                if (!String.IsNullOrEmpty(record.Filename))
-                {
-                    record.RelativePath = record.Filename.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase)
-                        ? record.Filename[baseDir.Length..]
-                        : record.Filename;
-                }
-            }
-
-            foreach (var record in result.Records.OrderBy(r => Path.GetDirectoryName(r.RelativePath), StringComparer.Ordinal).ThenBy(r => r.Language, StringComparer.Ordinal))
-            {
-                Records.Add(record);
-            }
-
-            UpdateTotals();
-            StatusMessage = result.SkippedRows > 0
-                ? $"Completed. {Records.Count} items. ({result.SkippedRows} rows skipped)"
-                : $"Completed. {Records.Count} items.";
+            ApplyResult(result, targetDirectory);
         }
         catch (OperationCanceledException)
         {
@@ -198,6 +187,32 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
             StatusMessage = $"Error: {ex.Message}";
         }
 #pragma warning restore CA1031
+    }
+
+    internal void ApplyResult(ClocResult result, string targetDirectory)
+    {
+        var baseDir = targetDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                      + Path.DirectorySeparatorChar;
+
+        foreach (var record in result.Records)
+        {
+            if (!String.IsNullOrEmpty(record.Filename))
+            {
+                record.RelativePath = record.Filename.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase)
+                    ? record.Filename[baseDir.Length..]
+                    : record.Filename;
+            }
+        }
+
+        foreach (var record in result.Records.OrderBy(r => Path.GetDirectoryName(r.RelativePath), StringComparer.Ordinal).ThenBy(r => r.Language, StringComparer.Ordinal))
+        {
+            Records.Add(record);
+        }
+
+        UpdateTotals();
+        StatusMessage = result.SkippedRows > 0
+            ? $"Completed. {Records.Count} items. ({result.SkippedRows} rows skipped)"
+            : $"Completed. {Records.Count} items.";
     }
 
     private void ExportCsv()
@@ -262,31 +277,30 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private static ClocSetting LoadSettings()
+    private static (ClocSetting Settings, string? Error) LoadSettings(string path)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-        if (!File.Exists(path))
-        {
-            return new ClocSetting();
-        }
-
-#pragma warning disable CA1031
         try
         {
             var json = File.ReadAllText(path);
             using var doc = JsonDocument.Parse(json);
-
             if (!doc.RootElement.TryGetProperty("Cloc", out var clocElement))
             {
-                return new ClocSetting();
+                return (new ClocSetting(), null);
             }
 
-            return JsonSerializer.Deserialize<ClocSetting>(clocElement.GetRawText(), JsonOptions) ?? new ClocSetting();
+            return (JsonSerializer.Deserialize<ClocSetting>(clocElement.GetRawText(), JsonOptions) ?? new ClocSetting(), null);
         }
-        catch
+        catch (FileNotFoundException)
         {
-            return new ClocSetting();
+            return (new ClocSetting(), null);
         }
-#pragma warning restore CA1031
+        catch (DirectoryNotFoundException)
+        {
+            return (new ClocSetting(), null);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return (new ClocSetting(), $"Error: Cannot load settings [{path}]. {ex.Message}");
+        }
     }
 }

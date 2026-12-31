@@ -8,9 +8,11 @@ using Xunit;
 
 public sealed class ClocParsingTests
 {
-    private static readonly string[] FullArguments = ["--csv", "--by-file", "--include-lang=C#,Visual Basic", "--exclude-dir=obj,generated files", "--exclude-ext=min.js", "--exclude-content=auto-generated|<generated>", "C:\\source code\\project"];
+    private static readonly string[] WindowsArguments = OperatingSystem.IsWindows() ? ["--unix", "--ignore-case-ext"] : [];
 
-    private static readonly string[] MinimalArguments = ["--csv", "target"];
+    private static readonly string[] FullArguments = ["--csv", .. WindowsArguments, "--by-file", "--include-lang=C#,Visual Basic", "--exclude-dir=obj,generated files", "--exclude-ext=min.js", "--exclude-content=auto-generated|<generated>", "C:\\source code\\project"];
+
+    private static readonly string[] MinimalArguments = ["--csv", .. WindowsArguments, "target"];
 
     [Theory]
     [InlineData("language,filename,blank,comment,code\nC#,main.cs,1,2,3\n", "main.cs")]

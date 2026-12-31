@@ -53,8 +53,7 @@ public sealed class DataGridDeleteKeyBehavior : Behavior<DataGrid>
         }
 
         var items = grid.Items;
-        var lastSelected = grid.SelectedItems[^1];
-        var nextIndex = items.IndexOf(lastSelected);
+        var nextIndex = grid.SelectedItems.Cast<object>().Min(items.IndexOf);
 
         command.Execute(grid.SelectedItems);
 

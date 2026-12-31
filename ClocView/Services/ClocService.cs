@@ -18,6 +18,7 @@ public sealed class ClocService
 
     public async Task<ClocResult> ExecuteAsync(string targetDirectory, CancellationToken cancel = default)
     {
+        targetDirectory = Path.GetFullPath(targetDirectory);
         if (!Directory.Exists(targetDirectory))
         {
             throw new DirectoryNotFoundException($"Target directory does not exist or is unavailable: {targetDirectory}");
@@ -25,15 +26,19 @@ public sealed class ClocService
 
         var executable = String.IsNullOrWhiteSpace(settings.ExecutablePath) ? "cloc" : settings.ExecutablePath;
 
+        var outputEncoding = OperatingSystem.IsWindows()
+            ? CodePagesEncodingProvider.Instance.GetEncoding(0) ?? Encoding.UTF8
+            : Encoding.UTF8;
+
         var startInfo = new ProcessStartInfo
         {
             FileName = executable,
-            WorkingDirectory = targetDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8
+            StandardOutputEncoding = outputEncoding,
+            StandardErrorEncoding = outputEncoding
         };
 
         BuildArguments(startInfo.ArgumentList, targetDirectory);
@@ -63,34 +68,25 @@ public sealed class ClocService
 
     internal static async Task<(string Output, string Error)> ReadProcessOutputAsync(Process process, CancellationToken cancellationToken)
     {
-        try
-        {
-            var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-            var streams = await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            return (streams[0], streams[1]);
-        }
-        catch (OperationCanceledException)
-        {
-            if (!process.HasExited)
-            {
-                try
-                {
-                    process.Kill(entireProcessTree: true);
-                }
-                catch (Exception ex) when ((ex is InvalidOperationException or Win32Exception) && process.HasExited)
-                {
-                }
-            }
-            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-            throw;
-        }
+        using var registration = cancellationToken.Register(() => process.Kill(entireProcessTree: true));
+
+        var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        var streams = await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
+        await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return (streams[0], streams[1]);
     }
 
     internal void BuildArguments(Collection<string> args, string targetDirectory)
     {
         args.Add("--csv");
+        if (OperatingSystem.IsWindows())
+        {
+            args.Add("--unix");
+            args.Add("--ignore-case-ext");
+        }
 
         var opt = settings.Option;
 

@@ -191,16 +191,13 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 
     internal void ApplyResult(ClocResult result, string targetDirectory)
     {
-        var baseDir = targetDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                      + Path.DirectorySeparatorChar;
+        var baseDirectory = Path.GetFullPath(targetDirectory);
 
         foreach (var record in result.Records)
         {
             if (!String.IsNullOrEmpty(record.Filename))
             {
-                record.RelativePath = record.Filename.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase)
-                    ? record.Filename[baseDir.Length..]
-                    : record.Filename;
+                record.RelativePath = Path.GetRelativePath(baseDirectory, Path.GetFullPath(record.Filename, baseDirectory));
             }
         }
 
@@ -279,6 +276,11 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
 
     private static (ClocSetting Settings, string? Error) LoadSettings(string path)
     {
+        if (!File.Exists(path))
+        {
+            return (new ClocSetting(), null);
+        }
+
         try
         {
             var json = File.ReadAllText(path);
@@ -289,14 +291,6 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
             }
 
             return (JsonSerializer.Deserialize<ClocSetting>(clocElement.GetRawText(), JsonOptions) ?? new ClocSetting(), null);
-        }
-        catch (FileNotFoundException)
-        {
-            return (new ClocSetting(), null);
-        }
-        catch (DirectoryNotFoundException)
-        {
-            return (new ClocSetting(), null);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {

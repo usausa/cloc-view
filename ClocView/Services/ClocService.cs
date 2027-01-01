@@ -68,7 +68,7 @@ public sealed class ClocService
 
     internal static async Task<(string Output, string Error)> ReadProcessOutputAsync(Process process, CancellationToken cancellationToken)
     {
-        using var registration = cancellationToken.Register(() => process.Kill(entireProcessTree: true));
+        await using var registration = cancellationToken.Register(() => process.Kill(entireProcessTree: true));
 
         var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);

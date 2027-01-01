@@ -21,7 +21,7 @@ public sealed partial class MainWindowViewModel : ExtendViewModelBase
     public partial string TargetDirectory { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string StatusMessage { get; set; } = string.Empty;
+    public partial string StatusMessage { get; set; }
 
     [ObservableProperty]
     public partial int TotalBlank { get; set; }
